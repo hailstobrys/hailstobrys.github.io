@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<!--
+  app.html — "Parkle": a national-parks-themed word game built in collaboration with AI.
+  Everything (HTML, CSS, JavaScript) lives in this one file.
+
+  What I added beyond a basic Wordle clone:
+   • Outdoors/national-park word list, each word with a ranger clue and a fun fact
+   • "Daily Trail" (same word for everyone each day) and "Free Hike" (unlimited) modes
+   • A trail-progress meter: the hiker climbs toward the summit as you find letters
+   • Ranger Hint button (costs you the 🧭 "no-hint" badge)
+   • Stats saved in the browser: games, win %, streaks, guess distribution
+   • Shareable emoji result + high-contrast (color-blind friendly) mode
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parkle — The National Parks Word Game</title>
+  <style>
+    /* Pastel palette */
+    :root {
+      --bg: #fdf6f9;         /* blush white */
+      --panel: #ffffff;
+      --text: #4a3b52;       /* soft plum (dark enough to read on every pastel) */
+      --muted: #8e7f9a;
+      --border: #e6d9ee;
+      --correct: #9fdcbf;    /* mint */
+      --present: #ffd59e;    /* peach */
+      --absent: #d9d1e3;     /* lavender gray */
+      --accent: #f4a6c1;     /* pastel pink */
+      --accent-dark: #c9578a;/* deeper pink for buttons and the logo */
+      --key: #efe6f6;        /* lilac keys */
+      --fact: #f7eefc;
+    }
+    body.contrast {
+      --correct: #f5a36c;    /* orange */
+      --present: #9ccaf7;    /* blue */
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+      background: linear-gradient(180deg, #fde4ee 0%, #f3e8ff 45%, var(--bg) 100%);
+      color: var(--text); font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    }
+    header {
+      width: 100%; max-width: 520px; display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 14px; border-bottom: 1px solid var(--border);
+    }
+    header h1 { margin: 0; font-size: 1.8rem; letter-spacing: 3px; }
+    header h1 span { color: var(--accent-dark); }
+    .icon-btn {
+      background: var(--panel); border: 1px solid var(--border); color: var(--text); border-radius: 8px;
+      padding: 6px 10px; cursor: pointer; font-size: .9rem;
+    }
+    .icon-btn:hover { border-color: var(--accent-dark); }
+    .back { color: var(--muted); text-decoration: none; font-size: .85rem; }
+    .back:hover { color: var(--text); }
+
+    .modes { display: flex; gap: 8px; margin: 12px 0 4px; }
+    .mode-btn {
+      background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+      padding: 7px 14px; border-radius: 20px; cursor: pointer; font-weight: 600;
+    }
+    .mode-btn.active { background: var(--accent-dark); color: #fff; border-color: var(--accent-dark); }
+
+    /* Trail progress meter */
+    .trail { width: 100%; max-width: 360px; margin: 10px 0 4px; padding: 0 10px; }
+    .trail-track { position: relative; height: 34px; }
+    .trail-line {
+      position: absolute; left: 0; right: 0; top: 22px; height: 4px; border-radius: 2px;
+      background: repeating-linear-gradient(90deg, var(--muted) 0 8px, transparent 8px 14px);
+      opacity: .6;
+    }
+    .trail-fill {
+      position: absolute; left: 0; top: 22px; height: 4px; border-radius: 2px;
+      background: var(--accent-dark); width: 0; transition: width .6s ease;
+    }
+    .hiker { position: absolute; top: 0; left: 0; font-size: 22px; transition: left .6s ease; transform: translateX(-50%); }
+    .summit { position: absolute; right: -6px; top: -2px; font-size: 24px; }
+    .trail-label { font-size: .8rem; color: var(--muted); text-align: center; margin-top: 2px; }
+
+    /* Board */
+    .board { display: grid; grid-template-rows: repeat(6, 1fr); gap: 6px; margin: 12px 0; }
+    .row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .row.shake { animation: shake .4s; }
+    .tile {
+      width: 58px; height: 58px; border: 2px solid var(--border); background: rgba(255,255,255,.7); color: var(--text); display: flex; align-items: center;
+      justify-content: center; font-size: 1.9rem; font-weight: 700; text-transform: uppercase;
+      border-radius: 6px; user-select: none;
+    }
+    .tile.filled { border-color: var(--muted); animation: pop .1s; }
+    .tile.flip { animation: flip .5s ease forwards; }
+    .tile.correct { background: var(--correct); border-color: var(--correct); }
+    .tile.present { background: var(--present); border-color: var(--present); }
+    .tile.absent  { background: var(--absent);  border-color: var(--absent); }
+    .row.win .tile { animation: bounce .6s ease; }
+
+    @keyframes pop { 50% { transform: scale(1.1); } }
+    @keyframes flip { 0% { transform: rotateX(0); } 50% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } }
+    @keyframes shake { 20%,60% { transform: translateX(-6px); } 40%,80% { transform: translateX(6px); } }
+    @keyframes bounce { 40% { transform: translateY(-14px); } }
+
+    /* Hint + messages */
+    .hint-row { display: flex; gap: 8px; align-items: center; min-height: 38px; max-width: 420px; padding: 0 10px; }
+    .hint-text { color: var(--accent-dark); font-size: .95rem; font-weight: 600; }
+    .toast {
+      position: fixed; top: 80px; left: 50%; transform: translateX(-50%); background: var(--text);
+      color: #fff; padding: 10px 18px; border-radius: 8px; font-weight: 600; opacity: 0;
+      pointer-events: none; transition: opacity .25s; z-index: 50;
+    }
+    .toast.show { opacity: 1; }
+
+    /* Keyboard */
+    .keyboard { width: 100%; max-width: 520px; padding: 0 6px 18px; }
+    .kb-row { display: flex; justify-content: center; gap: 6px; margin-bottom: 8px; }
+    .key {
+      flex: 1; max-width: 44px; height: 56px; border: none; border-radius: 6px; background: var(--key);
+      color: var(--text); font-weight: 700; font-size: 1rem; cursor: pointer; text-transform: uppercase;
+    }
+    .key.wide { max-width: 70px; flex: 1.5; font-size: .8rem; }
+    .key.correct { background: var(--correct); }
+    .key.present { background: var(--present); }
+    .key.absent  { background: var(--absent); color: var(--muted); }
+    .key:hover { filter: brightness(.96); }
+
+    /* Modals */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(74,59,82,.35); display: none; align-items: center;
+      justify-content: center; z-index: 40; padding: 16px;
+    }
+    .overlay.open { display: flex; }
+    .modal {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; max-width: 420px;
+      width: 100%; padding: 22px 24px; position: relative; max-height: 90vh; overflow-y: auto;
+    }
+    .modal h2 { margin-top: 0; color: var(--accent-dark); }
+    .modal { box-shadow: 0 12px 40px rgba(74,59,82,.18); }
+    .close { position: absolute; top: 10px; right: 14px; background: none; border: none; color: var(--muted); font-size: 1.5rem; cursor: pointer; }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; margin: 10px 0 18px; }
+    .stats-grid b { display: block; font-size: 1.8rem; }
+    .stats-grid small { color: var(--muted); font-size: .75rem; }
+    .dist-row { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: .9rem; }
+    .dist-bar { background: var(--absent); padding: 2px 8px; border-radius: 3px; text-align: right; min-width: 22px; font-weight: 700; }
+    .dist-bar.hl { background: var(--correct); }
+    .fact { background: var(--fact); border-left: 4px solid var(--correct); padding: 10px 12px; border-radius: 6px; margin: 12px 0; }
+    .btn {
+      background: var(--accent-dark); color: #fff; border: none; padding: 10px 18px; border-radius: 8px;
+      font-weight: 700; cursor: pointer; margin: 4px 4px 0 0;
+    }
+    .btn.secondary { background: var(--key); color: var(--text); }
+    .example { display: flex; gap: 4px; margin: 8px 0; }
+    .example .tile { width: 38px; height: 38px; font-size: 1.2rem; }
+    label.toggle { display: flex; align-items: center; gap: 8px; margin-top: 14px; color: var(--muted); cursor: pointer; }
+
+    @media (max-width: 400px) {
+      .tile { width: 50px; height: 50px; font-size: 1.6rem; }
+      .key { height: 50px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <a class="back" href="scratch.html">&larr; Back</a>
+    <h1>PARK<span>LE</span></h1>
+    <div>
+      <button class="icon-btn" id="helpBtn" aria-label="How to play">?</button>
+      <button class="icon-btn" id="statsBtn" aria-label="Statistics">📊</button>
+    </div>
+  </header>
+
+  <div class="modes">
+    <button class="mode-btn active" id="dailyBtn">🗓️ Daily Trail</button>
+    <button class="mode-btn" id="freeBtn">🥾 Free Hike</button>
+  </div>
+
+  <div class="trail" aria-hidden="true">
+    <div class="trail-track">
+      <div class="trail-line"></div>
+      <div class="trail-fill" id="trailFill"></div>
+      <div class="hiker" id="hiker">🥾</div>
+      <div class="summit">🏔️</div>
+    </div>
+    <div class="trail-label" id="trailLabel">At the trailhead</div>
+  </div>
+
+  <div class="board" id="board"></div>
+
+  <div class="hint-row">
+    <button class="icon-btn" id="hintBtn">🧭 Ranger Hint</button>
+    <span class="hint-text" id="hintText"></span>
+  </div>
+
+  <div class="keyboard" id="keyboard"></div>
+  <div class="toast" id="toast"></div>
+
+  <!-- How-to-play modal -->
+  <div class="overlay" id="helpModal">
+    <div class="modal">
+      <button class="close" data-close>&times;</button>
+      <h2>How to Play</h2>
+      <p>Guess the hidden <b>outdoors word</b> in 6 tries. Every answer is something you might find in a national park.</p>
+      <div class="example">
+        <div class="tile correct">B</div><div class="tile">I</div><div class="tile">S</div><div class="tile">O</div><div class="tile">N</div>
+      </div>
+      <p><b>Mint</b>: right letter, right spot.</p>
+      <div class="example">
+        <div class="tile">R</div><div class="tile present">A</div><div class="tile">V</div><div class="tile">E</div><div class="tile">N</div>
+      </div>
+      <p><b>Peach</b>: the letter is in the word but in a different spot.</p>
+      <p><b>Gray</b>: the letter isn't in the word.</p>
+      <p>As you find letters, your hiker climbs toward the summit. Stuck? Ask the ranger for a hint, but you'll lose your 🧭 badge for that round.</p>
+      <p><b>Daily Trail</b> has one word per day. <b>Free Hike</b> lets you play as many as you want.</p>
+      <label class="toggle"><input type="checkbox" id="contrastToggle"> High-contrast colors (color-blind friendly)</label>
+    </div>
+  </div>
+
+  <!-- Stats / results modal -->
+  <div class="overlay" id="statsModal">
+    <div class="modal">
+      <button class="close" data-close>&times;</button>
+      <h2 id="statsTitle">Trail Log</h2>
+      <div id="resultArea"></div>
+      <div class="stats-grid">
+        <div><b id="sPlayed">0</b><small>Played</small></div>
+        <div><b id="sWin">0</b><small>Win %</small></div>
+        <div><b id="sStreak">0</b><small>Streak</small></div>
+        <div><b id="sMax">0</b><small>Best Streak</small></div>
+      </div>
+      <h3 style="margin:0 0 6px;font-size:1rem;">Guess Distribution</h3>
+      <div id="dist"></div>
+      <div id="modalButtons" style="margin-top:14px;"></div>
+    </div>
+  </div>
+
+<script>
+/* =====================================================
+   WORD LIST — every answer has a ranger clue and a fun fact
+   ===================================================== */
+const WORDS = [
+  { w: "BISON", hint: "America's national mammal", fact: "Yellowstone is the only place in the U.S. where bison have lived continuously since prehistoric times." },
+  { w: "TRAIL", hint: "You're on one right now 🥾", fact: "The National Park Service maintains over 21,000 miles of trails." },
+  { w: "BUTTE", hint: "A mesa's smaller cousin", fact: "A butte is taller than it is wide; a mesa is wider than it is tall." },
+  { w: "CLIFF", hint: "Steep rock face — watch your step", fact: "Mesa Verde's cliff dwellings were built by Ancestral Puebloans about 800 years ago." },
+  { w: "RIDGE", hint: "A long, narrow hilltop", fact: "Angels Landing in Zion follows a narrow ridge with chains bolted into the rock." },
+  { w: "CREEK", hint: "Smaller than a river", fact: "Capitol Reef's Sulphur Creek route requires wading through pools and climbing small waterfalls." },
+  { w: "EAGLE", hint: "National bird", fact: "Bald eagle nests can weigh over a ton." },
+  { w: "MOOSE", hint: "Largest member of the deer family", fact: "Moose can swim up to 6 miles per hour and dive nearly 20 feet underwater." },
+  { w: "ASPEN", hint: "Trees that quake", fact: "Utah's Pando aspen grove is a single organism and one of the heaviest living things on Earth." },
+  { w: "CEDAR", hint: "Aromatic tree, also a Utah city", fact: "Cedar Breaks National Monument sits at over 10,000 feet in elevation." },
+  { w: "STONE", hint: "Rock, by another name", fact: "Zion's Navajo Sandstone formed from ancient sand dunes about 190 million years ago." },
+  { w: "DUNES", hint: "Hills of sand", fact: "Great Sand Dunes National Park has the tallest dunes in North America, about 750 feet high." },
+  { w: "GORGE", hint: "A narrow valley with steep walls", fact: "The Black Canyon of the Gunnison is so deep and narrow some parts get only 33 minutes of sun a day." },
+  { w: "SNAKE", hint: "Slithers on warm rocks", fact: "The Snake River carved Hells Canyon, the deepest river gorge in North America." },
+  { w: "RAVEN", hint: "Clever black bird", fact: "Ravens in parks have learned to unzip backpacks to steal snacks." },
+  { w: "CANOE", hint: "Paddle, not motor", fact: "Voyageurs National Park is mostly water — you need a boat to reach much of it." },
+  { w: "KAYAK", hint: "Reads the same backwards", fact: "Kayaking is one of the best ways to see Glacier Bay's tidewater glaciers." },
+  { w: "HIKER", hint: "That's you!", fact: "Over 4 million people hike in Zion each year." },
+  { w: "CRAGS", hint: "Rough, jagged rocks", fact: "The Craters of the Moon lava fields in Idaho were used to train Apollo astronauts." },
+  { w: "SHALE", hint: "Rock that splits into thin layers", fact: "The Burgess Shale in Canada preserves some of the world's best Cambrian fossils." },
+  { w: "MESAS", hint: "Flat-topped landforms (plural)", fact: "'Mesa' is Spanish for 'table.'" },
+  { w: "GULCH", hint: "Coyote ___ (famous Utah canyon)", fact: "Coyote Gulch has a natural arch and a waterfall in Grand Staircase–Escalante." },
+  { w: "OASIS", hint: "Water in the desert", fact: "Joshua Tree has five fan palm oases fed by fault-line springs." },
+  { w: "YUCCA", hint: "Spiky desert plant", fact: "Joshua trees are actually a species of yucca." },
+  { w: "CACTI", hint: "More than one prickly plant", fact: "A saguaro cactus may not grow its first arm until it's 50 to 70 years old." },
+  { w: "LODGE", hint: "Rustic park hotel", fact: "Yellowstone's Old Faithful Inn (1904) is one of the largest log structures in the world." },
+  { w: "BASIN", hint: "Great ___ National Park", fact: "Great Basin National Park has bristlecone pines nearly 5,000 years old." },
+  { w: "MARSH", hint: "Wet, grassy wetland", fact: "The Everglades is the largest subtropical wilderness in the U.S." },
+  { w: "PEAKS", hint: "Mountain tops", fact: "Denali is the tallest peak in North America at 20,310 feet." },
+  { w: "SLOPE", hint: "Ski it or climb it", fact: "Mount Rainier's slopes hold 25 major glaciers." },
+  { w: "TENTS", hint: "Pitch these at camp", fact: "Many popular park campgrounds book out six months in advance." },
+  { w: "BOOTS", hint: "Footwear for the trail", fact: "Rangers recommend broken-in boots — new ones cause most trail blisters." },
+  { w: "FLORA", hint: "Plant life", fact: "Great Smoky Mountains has over 1,500 kinds of flowering plants." },
+  { w: "FAUNA", hint: "Animal life", fact: "Yellowstone has 67 species of mammals." },
+  { w: "GEESE", hint: "Honking V-formation flyers", fact: "Canada geese mate for life." },
+  { w: "RANGE", hint: "A chain of mountains", fact: "The Teton Range is one of the youngest mountain ranges in the Rockies." },
+  { w: "OTTER", hint: "Playful swimmer", fact: "Sea otters hold hands while sleeping so they don't drift apart." },
+  { w: "GLADE", hint: "Open space in a forest", fact: "Many forest glades in the Smokies were once mountain farms." },
+  { w: "SPIRE", hint: "Tall pointed rock tower", fact: "Bryce Canyon's hoodoos are spires carved by frost wedging over 200 nights a year." },
+  { w: "SCREE", hint: "Loose rock on a slope", fact: "Hiking scree is often called 'two steps up, one step back.'" }
+];
+
+/* =====================================================
+   STATE + STORAGE (wrapped in try/catch so it never crashes)
+   ===================================================== */
+const store = {
+  get(key, fallback) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; } },
+  set(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch {} }
+};
+
+const MAX_GUESSES = 6;
+let mode = "daily";
+let answer, guesses, current, over, usedHint;
+let stats = store.get("parkle-stats", { played: 0, wins: 0, streak: 0, maxStreak: 0, dist: [0,0,0,0,0,0] });
+
+const todayKey = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD
+function dailyWord() {
+  // Same word for everyone on the same day: days since a fixed start date, mod list length
+  const start = new Date(2026, 0, 1);
+  const days = Math.floor((new Date().setHours(0,0,0,0) - start) / 86400000);
+  return WORDS[((days % WORDS.length) + WORDS.length) % WORDS.length];
+}
+
+/* =====================================================
+   BUILD THE BOARD + KEYBOARD
+   ===================================================== */
+const boardEl = document.getElementById("board");
+const kbEl = document.getElementById("keyboard");
+
+function buildBoard() {
+  boardEl.innerHTML = "";
+  for (let r = 0; r < MAX_GUESSES; r++) {
+    const row = document.createElement("div");
+    row.className = "row";
+    for (let c = 0; c < 5; c++) {
+      const t = document.createElement("div");
+      t.className = "tile";
+      row.appendChild(t);
+    }
+    boardEl.appendChild(row);
+  }
+}
+
+const KB_ROWS = ["QWERTYUIOP", "ASDFGHJKL", "+ZXCVBNM-"];
+function buildKeyboard() {
+  kbEl.innerHTML = "";
+  KB_ROWS.forEach(r => {
+    const row = document.createElement("div");
+    row.className = "kb-row";
+    [...r].forEach(ch => {
+      const k = document.createElement("button");
+      k.className = "key";
+      if (ch === "+") { k.textContent = "Enter"; k.dataset.key = "ENTER"; k.classList.add("wide"); }
+      else if (ch === "-") { k.textContent = "⌫"; k.dataset.key = "BACK"; k.classList.add("wide"); k.setAttribute("aria-label", "Backspace"); }
+      else { k.textContent = ch; k.dataset.key = ch; }
+      k.addEventListener("click", () => handleKey(k.dataset.key));
+      row.appendChild(k);
+    });
+    kbEl.appendChild(row);
+  });
+}
+
+/* =====================================================
+   GAME LOGIC
+   ===================================================== */
+function newGame(selectedMode) {
+  mode = selectedMode;
+  document.getElementById("dailyBtn").classList.toggle("active", mode === "daily");
+  document.getElementById("freeBtn").classList.toggle("active", mode === "free");
+  buildBoard(); buildKeyboard();
+  guesses = []; current = ""; over = false; usedHint = false;
+  document.getElementById("hintText").textContent = "";
+  updateTrail(0);
+
+  if (mode === "daily") {
+    answer = dailyWord();
+    const saved = store.get("parkle-daily", null);
+    if (saved && saved.date === todayKey()) {
+      // Restore today's progress
+      usedHint = saved.usedHint;
+      if (usedHint) document.getElementById("hintText").textContent = answer.hint;
+      saved.guesses.forEach(g => { current = g; submitGuess(true); });
+      if (over) setTimeout(() => openStats(true), 400);
+    }
+  } else {
+    let pick;
+    do { pick = WORDS[Math.floor(Math.random() * WORDS.length)]; } while (answer && pick.w === answer.w);
+    answer = pick;
+  }
+}
+
+function handleKey(key) {
+  if (over) return;
+  if (key === "ENTER") return submitGuess(false);
+  if (key === "BACK") { current = current.slice(0, -1); return drawCurrent(); }
+  if (/^[A-Z]$/.test(key) && current.length < 5) { current += key; drawCurrent(); }
+}
+
+function drawCurrent() {
+  const row = boardEl.children[guesses.length];
+  if (!row) return;
+  [...row.children].forEach((t, i) => {
+    t.textContent = current[i] || "";
+    t.classList.toggle("filled", !!current[i]);
+  });
+}
+
+// Wordle-accurate scoring (handles repeated letters correctly)
+function score(guess, target) {
+  const result = Array(5).fill("absent");
+  const remaining = {};
+  for (let i = 0; i < 5; i++) {
+    if (guess[i] === target[i]) result[i] = "correct";
+    else remaining[target[i]] = (remaining[target[i]] || 0) + 1;
+  }
+  for (let i = 0; i < 5; i++) {
+    if (result[i] !== "correct" && remaining[guess[i]]) {
+      result[i] = "present";
+      remaining[guess[i]]--;
+    }
+  }
+  return result;
+}
+
+function submitGuess(restoring) {
+  const row = boardEl.children[guesses.length];
+  if (current.length < 5) {
+    row.classList.add("shake");
+    setTimeout(() => row.classList.remove("shake"), 400);
+    return toast("Not enough letters");
+  }
+  const guess = current;
+  const result = score(guess, answer.w);
+  guesses.push(guess);
+  current = "";
+
+  // Reveal tiles one at a time
+  [...row.children].forEach((t, i) => {
+    t.textContent = guess[i];
+    const reveal = () => { t.classList.add(result[i]); colorKey(guess[i], result[i]); };
+    if (restoring) reveal();
+    else { setTimeout(() => { t.classList.add("flip"); setTimeout(reveal, 250); }, i * 250); }
+  });
+
+  // Hiker progress = best number of green letters found so far
+  const bestGreens = Math.max(...guesses.map(g => score(g, answer.w).filter(x => x === "correct").length));
+  setTimeout(() => updateTrail(bestGreens), restoring ? 0 : 1300);
+
+  const won = guess === answer.w;
+  const lost = !won && guesses.length === MAX_GUESSES;
+  if (mode === "daily" && !restoring) {
+    store.set("parkle-daily", { date: todayKey(), guesses, usedHint, done: won || lost });
+  }
+  if (won || lost) {
+    over = true;
+    if (!restoring) {
+      recordStats(won);
+      setTimeout(() => {
+        if (won) { row.classList.add("win"); toast(["Summit reached! 🏔️","Trail legend!","Nice hike!","Made it!","Close call!","Phew! Just made it!"][guesses.length - 1]); }
+        else toast(answer.w);
+        setTimeout(() => openStats(true), 1400);
+      }, 1400);
+    }
+  }
+}
+
+const RANK = { absent: 1, present: 2, correct: 3 };
+function colorKey(letter, state) {
+  const k = kbEl.querySelector(`[data-key="${letter}"]`);
+  if (!k) return;
+  const cur = ["correct","present","absent"].find(c => k.classList.contains(c));
+  if (!cur || RANK[state] > RANK[cur]) {
+    k.classList.remove("correct","present","absent");
+    k.classList.add(state);
+  }
+}
+
+function updateTrail(greens) {
+  const pct = (greens / 5) * 100;
+  document.getElementById("hiker").style.left = pct + "%";
+  document.getElementById("trailFill").style.width = pct + "%";
+  const labels = ["At the trailhead", "First switchback", "Halfway up", "Above the tree line", "Almost there!", "Summit! 🎉"];
+  document.getElementById("trailLabel").textContent = labels[greens];
+}
+
+function recordStats(won) {
+  stats.played++;
+  if (won) {
+    stats.wins++; stats.streak++;
+    stats.maxStreak = Math.max(stats.maxStreak, stats.streak);
+    stats.dist[guesses.length - 1]++;
+  } else stats.streak = 0;
+  store.set("parkle-stats", stats);
+}
+
+/* =====================================================
+   UI: hints, toast, modals, sharing
+   ===================================================== */
+document.getElementById("hintBtn").addEventListener("click", () => {
+  if (over) return;
+  usedHint = true;
+  document.getElementById("hintText").textContent = answer.hint;
+  if (mode === "daily") store.set("parkle-daily", { date: todayKey(), guesses, usedHint, done: false });
+});
+
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+function openStats(showResult) {
+  document.getElementById("sPlayed").textContent = stats.played;
+  document.getElementById("sWin").textContent = stats.played ? Math.round(stats.wins / stats.played * 100) : 0;
+  document.getElementById("sStreak").textContent = stats.streak;
+  document.getElementById("sMax").textContent = stats.maxStreak;
+
+  const maxD = Math.max(1, ...stats.dist);
+  const won = over && guesses[guesses.length - 1] === answer.w;
+  document.getElementById("dist").innerHTML = stats.dist.map((n, i) =>
+    `<div class="dist-row"><span>${i + 1}</span><div class="dist-bar ${won && guesses.length === i + 1 ? "hl" : ""}" style="width:${Math.max(8, n / maxD * 100)}%">${n}</div></div>`
+  ).join("");
+
+  const area = document.getElementById("resultArea");
+  const btns = document.getElementById("modalButtons");
+  if (showResult && over) {
+    document.getElementById("statsTitle").textContent = won ? "You reached the summit! 🏔️" : "Turned back this time 🌧️";
+    area.innerHTML = `<p>The word was <b>${answer.w}</b>${won && !usedHint ? " — solved with no hints 🧭" : ""}.</p>
+                      <div class="fact"><b>Ranger fact:</b> ${answer.fact}</div>`;
+    btns.innerHTML = `<button class="btn" id="shareBtn">Share Result</button>
+                      <button class="btn secondary" id="againBtn">${mode === "daily" ? "Try a Free Hike" : "New Hike"}</button>`;
+    document.getElementById("shareBtn").onclick = share;
+    document.getElementById("againBtn").onclick = () => { closeModals(); newGame("free"); };
+  } else {
+    document.getElementById("statsTitle").textContent = "Trail Log";
+    area.innerHTML = ""; btns.innerHTML = "";
+  }
+  document.getElementById("statsModal").classList.add("open");
+}
+
+function share() {
+  const won = guesses[guesses.length - 1] === answer.w;
+  const emoji = { correct: "🟩", present: "🟨", absent: "⬛" };
+  const grid = guesses.map(g => score(g, answer.w).map(s => emoji[s]).join("")).join("\n");
+  const title = `Parkle ${mode === "daily" ? todayKey() : "Free Hike"} ${won ? guesses.length : "X"}/6${!usedHint && won ? " 🧭" : ""}`;
+  const text = `${title}\n${grid}`;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(() => toast("Copied to clipboard!"), () => toast("Couldn't copy"));
+  } else toast("Copy not supported in this browser");
+}
+
+function closeModals() { document.querySelectorAll(".overlay").forEach(o => o.classList.remove("open")); }
+document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", closeModals));
+document.querySelectorAll(".overlay").forEach(o => o.addEventListener("click", e => { if (e.target === o) closeModals(); }));
+document.getElementById("helpBtn").addEventListener("click", () => document.getElementById("helpModal").classList.add("open"));
+document.getElementById("statsBtn").addEventListener("click", () => openStats(over));
+document.getElementById("dailyBtn").addEventListener("click", () => newGame("daily"));
+document.getElementById("freeBtn").addEventListener("click", () => newGame("free"));
+
+const contrast = document.getElementById("contrastToggle");
+contrast.checked = store.get("parkle-contrast", false);
+document.body.classList.toggle("contrast", contrast.checked);
+contrast.addEventListener("change", () => {
+  document.body.classList.toggle("contrast", contrast.checked);
+  store.set("parkle-contrast", contrast.checked);
+});
+
+// Physical keyboard
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (document.querySelector(".overlay.open")) { if (e.key === "Escape") closeModals(); return; }
+  if (e.key === "Enter") { e.preventDefault(); handleKey("ENTER"); }
+  else if (e.key === "Backspace") handleKey("BACK");
+  else if (/^[a-zA-Z]$/.test(e.key)) handleKey(e.key.toUpperCase());
+});
+
+// Start! Show instructions the first time someone visits.
+newGame("daily");
+if (!store.get("parkle-seen", false)) {
+  document.getElementById("helpModal").classList.add("open");
+  store.set("parkle-seen", true);
+}
+</script>
+</body>
+</html>

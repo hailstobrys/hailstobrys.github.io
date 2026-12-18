@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" width="800" height="520">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2d4a7a"/><stop offset=".55" stop-color="#f0a35e"/><stop offset="1" stop-color="#ffd8a0"/>
+    </linearGradient>
+    <linearGradient id="rock" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c9592a"/><stop offset="1" stop-color="#7a2e14"/>
+    </linearGradient>
+    <linearGradient id="rock2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a8451f"/><stop offset="1" stop-color="#5c210d"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="520" fill="url(#sky)"/>
+  <circle cx="610" cy="300" r="55" fill="#ffe7b0" opacity=".9"/>
+  <!-- distant mesas -->
+  <path d="M0 330 L60 330 L80 290 L210 290 L230 330 L420 330 L440 300 L560 300 L580 330 L800 330 L800 520 L0 520 Z" fill="#b5674a" opacity=".55"/>
+  <!-- main arch formation -->
+  <path d="M150 520 L170 330 Q175 300 205 292 L420 280 Q455 282 462 315 L480 520 L420 520 L410 420 Q395 345 325 345 Q255 345 240 420 L230 520 Z" fill="url(#rock)"/>
+  <!-- strata lines -->
+  <path d="M168 360 L238 360 M412 360 L466 360 M163 400 L236 400 M408 400 L470 400" stroke="#e08a5a" stroke-width="3" opacity=".5"/>
+  <!-- foreground canyon walls -->
+  <path d="M0 520 L0 250 L40 240 L70 270 L95 380 L120 520 Z" fill="url(#rock2)"/>
+  <path d="M800 520 L800 220 L760 230 L735 290 L700 400 L660 520 Z" fill="url(#rock2)"/>
+  <!-- desert floor + shrubs -->
+  <path d="M0 470 Q400 440 800 475 L800 520 L0 520 Z" fill="#8a4a2a"/>
+  <g fill="#5d7a4a">
+    <ellipse cx="300" cy="478" rx="22" ry="10"/><ellipse cx="560" cy="482" rx="18" ry="8"/>
+    <ellipse cx="120" cy="490" rx="15" ry="7"/><ellipse cx="690" cy="492" rx="20" ry="8"/>
+  </g>
+  <!-- tiny hiker -->
+  <g fill="#2b1a10"><circle cx="520" cy="452" r="4"/><rect x="517" y="456" width="6" height="12" rx="2"/></g>
+</svg>

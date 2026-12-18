@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<!--
+  scratch.html — written from a blank file. NO Bootstrap anywhere on this page.
+  All styling comes from css/styles.css (my own stylesheet).
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Exploring Utah's Mighty 5 National Parks</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- On-page anchor target: the "Back to top" links jump here -->
+  <div id="header">
+    <a id="top"></a>
+    <h1>Exploring Utah's Mighty 5</h1>
+    <!-- ✏️ EDIT: personalize this tagline (or change the whole page to your own hobby!) -->
+    <p>Red rock, slot canyons, and the trails I keep coming back to</p>
+  </div>
+
+  <!-- Navigation: on-page anchors + links back to the professional site and to the app -->
+  <div id="nav">
+    <a href="index.html">&larr; Professional Site</a>
+    <a href="#why">Why I Hike</a>
+    <a href="#parks">The Parks</a>
+    <a href="#video">Video</a>
+    <a href="#data">Visitor Data</a>
+    <a href="app.html">Play Parkle</a>
+  </div>
+
+  <div id="main">
+
+    <!-- ===== Section: Intro with image ===== -->
+    <div class="card" id="why">
+      <h2>Why I Hike</h2>
+      <div class="two-col">
+        <!-- ✏️ OPTIONAL: swap in your own hiking photo — save it to the images folder and change the src
+             (e.g. src="images/my-hike.jpg"). Filenames are case-sensitive on GitHub Pages! -->
+        <img src="images/canyon.svg" alt="Illustration of red rock canyon walls and a sandstone arch at sunset">
+        <div class="text">
+          <!-- ✏️ EDIT: make this about you -->
+          <p>
+            Southern Utah has five national parks within a few hours' drive of Provo, and each one
+            feels like a different planet. Hiking there is how I reset after a long semester:
+            no notifications, just switchbacks, sandstone, and the occasional lizard.
+          </p>
+          <p>
+            Below are my favorite parks and trails, a video that captures the scenery better than
+            I can, and some data on just how popular these places have become.
+          </p>
+          <p class="caption">Illustration: a desert arch at golden hour.</p>
+        </div>
+      </div>
+      <a class="top-link" href="#top">&uarr; Back to top</a>
+    </div>
+
+    <!-- ===== Section: Ordered list with nested unordered lists ===== -->
+    <div class="card" id="parks">
+      <h2>The Mighty 5 (My Ranking)</h2>
+      <p>Ranked by how badly I want to go back, with the hikes I recommend in each:</p>
+
+      <!-- ✏️ EDIT: re-rank or change these to match your own experience -->
+      <ol class="parks">
+        <li>Zion National Park
+          <ul>
+            <li>The Narrows — hike right up the Virgin River</li>
+            <li>Angels Landing — permit required, worth it</li>
+            <li>Canyon Overlook — short and huge payoff</li>
+          </ul>
+        </li>
+        <li>Arches National Park
+          <ul>
+            <li>Delicate Arch — go for sunset</li>
+            <li>Devils Garden Loop</li>
+          </ul>
+        </li>
+        <li>Bryce Canyon National Park
+          <ul>
+            <li>Navajo Loop + Queens Garden</li>
+            <li>Sunrise at Sunrise Point (yes, really)</li>
+          </ul>
+        </li>
+        <li>Canyonlands National Park
+          <ul>
+            <li>Mesa Arch at dawn</li>
+            <li>Grand View Point Trail</li>
+          </ul>
+        </li>
+        <li>Capitol Reef National Park
+          <ul>
+            <li>Hickman Bridge</li>
+            <li>Fresh pie at the Gifford Homestead</li>
+          </ul>
+        </li>
+      </ol>
+      <a class="top-link" href="#top">&uarr; Back to top</a>
+    </div>
+
+    <!-- ===== Section: Embedded YouTube video ===== -->
+    <div class="card" id="video">
+      <h2>See It for Yourself</h2>
+      <p>This road-trip video covers all five parks in one week.</p>
+      <div class="video-wrap">
+        <!-- ✏️ OPTIONAL: to use a different video, replace the ID after /embed/ with the ID from any
+             YouTube URL (the part after watch?v=). -->
+        <iframe width="560" height="315"
+                src="https://www.youtube.com/embed/U7kq8y2BZT0"
+                title="Utah 7 Day Road Trip: 5 National Parks"
+                allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allowfullscreen></iframe>
+      </div>
+      <p class="caption">Video not loading? <a href="https://www.youtube.com/watch?v=U7kq8y2BZT0" target="_blank" rel="noopener">Watch it on YouTube</a>.</p>
+      <a class="top-link" href="#top">&uarr; Back to top</a>
+    </div>
+
+    <!-- ===== Section: Live, interactive Tableau viz ===== -->
+  </div>
+
+  <!-- The Tableau section sits outside #main so it can be wider: the dashboard is built at
+       about 1450 x 1100 pixels, so a narrow column would cut it off. -->
+  <div id="data-wide">
+    <div class="card" id="data">
+      <h2>How Crowded Are the Parks?</h2>
+      <p>
+        This interactive Tableau dashboard shows visitation over time for the most-visited
+        U.S. national parks. Hover over the lines to explore the numbers.
+      </p>
+      <div class="tableau-wrap">
+        <iframe width="1460" height="1130"
+                src="https://public.tableau.com/views/NationalParksVisitation_17001480862160/VisitorstotheNationalParks?:showVizHome=no&amp;:embed=true&amp;:toolbar=yes"
+                title="Tableau: Visitors to the National Parks"
+                loading="lazy"></iframe>
+      </div>
+      <p class="caption">On a smaller screen, scroll sideways inside the box to see the whole dashboard, or
+        <a href="https://public.tableau.com/app/profile/alex.mcdaniel/viz/NationalParksVisitation_17001480862160/VisitorstotheNationalParks" target="_blank" rel="noopener">open it full screen on Tableau Public</a>.</p>
+      <p class="caption">
+        Dashboard by Alex McDaniel on Tableau Public, using National Park Service visitor data.
+      </p>
+      <a class="top-link" href="#top">&uarr; Back to top</a>
+    </div>
+
+  </div>
+
+  <div id="main-end">
+    <!-- ===== Section: Link to the AI web app ===== -->
+    <div class="card app-callout">
+      <h2>Think You Know the Outdoors?</h2>
+      <p>I built a park-themed word game with help from AI. Guess the hidden 5-letter outdoors word in six tries.</p>
+      <a class="button" href="app.html">Play Parkle &rarr;</a>
+      <a class="button" href="index.html">Back to My Professional Site</a>
+    </div>
+
+  </div>
+
+  <div id="footer">
+    <!-- ✏️ EDIT: your name -->
+    <p>Built from scratch by Hailey Bryson for IS 201 · <a href="index.html">Professional site</a> · <a href="#top">Back to top</a></p>
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,202 @@
+/* =========================================================
+   styles.css — custom stylesheet for scratch.html
+   Written from scratch (no Bootstrap).
+   ========================================================= */
+
+/* 1. Page-wide styles: custom background color, font family, font color */
+body {
+  margin: 0;
+  background-color: #f6efe6;          /* warm sandstone background */
+  font-family: Georgia, "Times New Roman", serif;
+  color: #3b2a20;                     /* dark brown text — easy to read on the light background */
+  line-height: 1.65;
+}
+
+/* 2. Headings use a different font family and color */
+h1, h2, h3 {
+  font-family: "Trebuchet MS", Arial, Helvetica, sans-serif;
+  color: #8c3b1e;                     /* canyon red-orange */
+  line-height: 1.25;
+}
+
+/* 3. Links */
+a {
+  color: #b5541c;
+  font-weight: bold;
+}
+a:hover {
+  color: #5e2a12;
+}
+
+/* ---------- DIV 1: the page header banner ---------- */
+#header {
+  background-color: #5e2a12;
+  padding: 50px 20px 40px;
+  text-align: center;
+}
+#header h1 {
+  color: #fff4e6;                     /* light text on dark brown */
+  font-size: 2.8em;
+  margin: 0 0 10px;
+}
+#header p {
+  color: #f2d3b3;
+  font-size: 1.2em;
+  margin: 0;
+}
+
+/* ---------- DIV 2: navigation bar ---------- */
+#nav {
+  background-color: #8c3b1e;
+  text-align: center;
+  padding: 12px 10px;
+  position: sticky;                   /* stays at the top while scrolling */
+  top: 0;
+  z-index: 10;
+}
+#nav a {
+  color: #fff4e6;
+  text-decoration: none;
+  margin: 0 14px;
+  font-family: "Trebuchet MS", Arial, sans-serif;
+  font-weight: normal;
+}
+#nav a:hover {
+  text-decoration: underline;
+  color: #ffffff;
+}
+
+/* ---------- DIV 3: main content column(s) ---------- */
+#main, #main-end {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 30px 20px;
+}
+
+/* ---------- DIV 4 (class): each content section is a "card" block ---------- */
+.card {
+  background-color: #ffffff;
+  border-left: 6px solid #d9772b;
+  border-radius: 8px;
+  padding: 25px 30px;
+  margin-bottom: 30px;
+  box-shadow: 0 3px 10px rgba(94, 42, 18, 0.12);
+}
+
+/* Two-column layout for the image + text */
+.two-col {
+  display: flex;
+  gap: 25px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.two-col img {
+  flex: 1 1 320px;
+  max-width: 100%;
+  border-radius: 8px;
+}
+.two-col .text {
+  flex: 1 1 280px;
+}
+
+.caption {
+  font-size: 0.9em;
+  font-style: italic;
+  color: #7a5a48;
+}
+
+/* Lists: ordered list with nested unordered lists */
+ol.parks > li {
+  font-weight: bold;
+  color: #8c3b1e;
+  margin-bottom: 12px;
+}
+ol.parks ul {
+  font-weight: normal;
+  color: #3b2a20;
+  list-style-type: square;
+  margin-top: 6px;
+}
+
+/* Responsive 16:9 wrapper for the YouTube video */
+.video-wrap {
+  position: relative;
+  padding-bottom: 56.25%;
+  height: 0;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.video-wrap iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Tableau viz container — scrolls sideways on small screens */
+.tableau-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #e6d3c0;
+  border-radius: 8px;
+}
+.tableau-wrap iframe {
+  display: block;
+  width: 1460px;                      /* the dashboard's real size, so nothing is cut off or squished */
+  height: 1130px;
+  border: 0;
+}
+
+/* Wider section just for the Tableau dashboard */
+#data-wide {
+  max-width: 1540px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* Callout box for the app link */
+.app-callout {
+  background-color: #2f4a3a;          /* sagebrush green */
+  color: #eef5ef;
+  border-left-color: #8fbf9f;
+  text-align: center;
+}
+.app-callout h2 {
+  color: #ffffff;
+}
+.button {
+  display: inline-block;
+  background-color: #d9772b;
+  color: #ffffff;
+  padding: 12px 26px;
+  border-radius: 30px;
+  text-decoration: none;
+  font-family: "Trebuchet MS", Arial, sans-serif;
+  margin: 6px;
+}
+.button:hover {
+  background-color: #b5541c;
+  color: #ffffff;
+}
+
+/* "Back to top" anchor links */
+.top-link {
+  display: block;
+  text-align: right;
+  font-size: 0.9em;
+  margin-top: 15px;
+}
+
+/* ---------- DIV 5: footer ---------- */
+#footer {
+  background-color: #3b2a20;
+  color: #e8d6c4;
+  text-align: center;
+  padding: 25px 20px;
+  font-family: "Trebuchet MS", Arial, sans-serif;
+}
+#footer a {
+  color: #ffb27a;
+}
